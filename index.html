@@ -3,261 +3,409 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>រឿងតុក្កតាខ្មែរ - 3D Shadow & Motion</title>
+  <title>រឿងតុក្កតាខ្មែរ - អង្គរវត្ត វាលស្រែ ដើមត្នោត</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, "Kantumruy Pro", sans-serif;
-      background: #12100e;
+      background: #14100d;
       color: #fff;
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
     }
-    #stage {
+    #stage-wrap {
       position: relative;
-      flex: 1;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: 56vh;
+      background: #1c1612;
       overflow: hidden;
-      background-size: cover;
-      background-position: center bottom;
-      background-image: url("images/house_day.jpg");
-      transition: background-image 0.6s ease, filter 0.5s ease;
-      animation: bgZoom 18s ease-in-out infinite alternate;
     }
-    #stage.night {
-      background-image: url("images/house_night.jpg");
-      filter: brightness(0.88) contrast(1.06);
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
-    @keyframes bgZoom {
-      0% { transform: scale(1) translateY(0px); }
-      100% { transform: scale(1.04) translateY(-6px); }
-    }
-    .actor-wrap {
+    #status {
       position: absolute;
-      bottom: 5%;
-      display: none;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #ffd54f;
+      font-size: 11.5px;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    #panel {
+      flex: 1;
+      background: #1f1915;
+      padding: 10px;
+      display: flex;
       flex-direction: column;
-      align-items: center;
-      transform-origin: bottom center;
-      transition: transform 0.35s ease, opacity 0.35s ease;
-      user-select: none;
+      gap: 8px;
+      border-top: 1px solid #3c3129;
     }
-    .actor-wrap.visible { display: flex; }
-    .actor {
-      max-height: 60vh;
-      width: auto;
-      transform-origin: bottom center;
-      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
-    }
-    .actor-wrap.pet .actor {
-      max-height: 25vh;
-    }
-    .shadow {
-      width: 72%;
-      height: 18px;
-      margin-top: -10px;
-      border-radius: 50%;
-      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 72%);
-      transform: scaleX(1);
-      transition: transform 0.35s ease, opacity 0.35s ease;
-    }
-    .actor-wrap.ghost .shadow {
-      opacity: 0.28;
-      width: 50%;
-    }
-    .actor-wrap.speaking .actor {
-      animation: talkBounce 0.45s ease-in-out infinite;
-      filter: drop-shadow(0 0 14px rgba(255, 193, 7, 0.8));
-    }
-    .actor-wrap.speaking .shadow {
-      animation: shadowPulse 0.45s ease-in-out infinite;
-    }
-    .actor-wrap.ghost.visible .actor {
-      animation: ghostFloat 2.6s ease-in-out infinite;
-      opacity: 0.9;
-    }
-    .actor-wrap.ghost.speaking .actor {
-      animation: ghostFloat 2.6s ease-in-out infinite, talkBounce 0.45s ease-in-out infinite;
-    }
-    @keyframes talkBounce {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50% { transform: translateY(-10px) scale(1.03); }
-    }
-    @keyframes shadowPulse {
-      0%, 100% { transform: scale(1); opacity: 0.62; }
-      50% { transform: scale(0.84); opacity: 0.38; }
-    }
-    @keyframes ghostFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-22px); }
-    }
-    #subtitle {
-      position: absolute;
-      left: 50%;
-      bottom: 12px;
-      transform: translateX(-50%);
-      width: 92%;
-      max-width: 580px;
-      background: rgba(0, 0, 0, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      border-radius: 12px;
-      padding: 10px 14px;
-      text-align: center;
-      display: none;
-      z-index: 20;
-    }
-    #speaker { color: #ffb74d; font-weight: bold; font-size: 13px; margin-bottom: 3px; }
-    #line { font-size: 15px; line-height: 1.5; }
     #roster {
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      padding: 6px 10px;
-      background: #191512;
-      border-top: 1px solid #322a24;
+      padding-bottom: 4px;
     }
     .chip {
-      border: 1px solid #5a4c42;
-      background: #28211c;
-      color: #eee;
+      border: 1px solid #6d5849;
+      background: #2c231d;
+      color: #f5e6d3;
       border-radius: 999px;
-      padding: 4px 10px;
+      padding: 5px 11px;
       font-size: 12px;
       white-space: nowrap;
       cursor: pointer;
     }
     .chip.active {
-      background: #e65100;
-      border-color: #ff9800;
+      background: #d84315;
+      border-color: #ff8a65;
       color: #fff;
     }
-    #controls {
-      background: #1f1a17;
-      padding: 10px;
-      border-top: 1px solid #3d332c;
+    .name-row {
       display: flex;
-      flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      align-items: center;
+    }
+    .name-row input {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #5c4b3f;
+      background: #130f0c;
+      color: #fff;
+      font-size: 13.5px;
+    }
+    .name-row button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #5d4037;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
     }
     textarea {
       width: 100%;
-      height: 82px;
+      height: 78px;
       border-radius: 8px;
-      border: 1px solid #5a4c42;
-      background: #120f0d;
+      border: 1px solid #5c4b3f;
+      background: #130f0c;
       color: #fff;
       padding: 8px;
       font-size: 13.5px;
       resize: none;
       font-family: inherit;
     }
-    .row { display: flex; gap: 8px; }
-    button.main {
-      flex: 1;
-      padding: 10px;
+    .actions {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 0.7fr 0.7fr;
+      gap: 6px;
+    }
+    button.btn {
+      padding: 10px 8px;
       border: none;
       border-radius: 8px;
       font-weight: bold;
-      font-size: 14px;
+      font-size: 13px;
       cursor: pointer;
+      color: #fff;
     }
-    #play { background: #e65100; color: #fff; }
-    #toggle-night { background: #283593; color: #fff; flex: 0.55; }
-    #stop { background: #4e342e; color: #fff; flex: 0.35; }
+    #play { background: #e65100; }
+    #record { background: #2e7d32; }
+    #record.recording { background: #c62828; }
+    #stop { background: #4e342e; }
+    #time { background: #283593; }
   </style>
 </head>
 <body>
-  <div id="stage">
-    <div id="wrap-boys" class="actor-wrap" style="left: 4%;"><img class="actor" alt="ពុកនិងកូន" /><div class="shadow"></div></div>
-    <div id="wrap-nary" class="actor-wrap" style="left: 33%;"><img class="actor" alt="ម្តាយ" /><div class="shadow"></div></div>
-    <div id="wrap-tasok" class="actor-wrap" style="left: 58%;"><img class="actor" alt="តា" /><div class="shadow"></div></div>
-    <div id="wrap-grandma" class="actor-wrap" style="left: 18%;"><img class="actor" alt="យាយ" /><div class="shadow"></div></div>
-    <div id="wrap-ranger" class="actor-wrap" style="left: 74%;"><img class="actor" alt="ឧទ្យានុរក្ស" /><div class="shadow"></div></div>
-    <div id="wrap-kid_boy" class="actor-wrap pet" style="left: 3%;"><img class="actor" alt="ក្មេងប្រុស" /><div class="shadow"></div></div>
-    <div id="wrap-kid_girl" class="actor-wrap pet" style="left: 80%;"><img class="actor" alt="ក្មេងស្រី" /><div class="shadow"></div></div>
-    <div id="wrap-ghost" class="actor-wrap ghost" style="left: 42%; bottom: 20%;"><img class="actor" alt="ខ្មោច" /><div class="shadow"></div></div>
-    <div id="wrap-dog_cat" class="actor-wrap pet" style="left: 10%;"><img class="actor" alt="ឆ្កែ ឆ្មា" /><div class="shadow"></div></div>
-    <div id="wrap-cow_rooster" class="actor-wrap pet" style="left: 42%;"><img class="actor" alt="គោ មាន់" /><div class="shadow"></div></div>
-    <div id="wrap-buffalo_duck" class="actor-wrap pet" style="left: 69%;"><img class="actor" alt="ក្របី ទា" /><div class="shadow"></div></div>
-
-    <div id="subtitle">
-      <div id="speaker"></div>
-      <div id="line"></div>
-    </div>
+  <div id="stage-wrap">
+    <canvas id="scene" width="1280" height="720"></canvas>
+    <div id="status">ត្រៀមរួចរាល់</div>
   </div>
 
-  <div id="roster"></div>
+  <div id="panel">
+    <div id="roster"></div>
 
-  <div id="controls">
-    <textarea id="script">ពុកនិងកូន: ថ្ងៃនេះផ្ទះបុរាណយើងស្ងប់ស្ងាត់ល្អណាស់។
-ម្តាយ: មែនហើយ មានទាំងឆ្កែ ឆ្មា គោ មាន់ និងក្របីទៀត។
-តា: យប់ជ្រៅហើយចៅៗ ប្រយ័ត្នមានខ្មោចលង!
-ខ្មោច: ហ៊ឺ... អ្នកណាហ៊ានមករំខានជុំវិញផ្ទះនេះ?</textarea>
-    <div class="row">
-      <button id="play" class="main">▶ លេងសាច់រឿង</button>
-      <button id="toggle-night" class="main">🌙 ថ្ងៃ/យប់</button>
-      <button id="stop" class="main">■ ឈប់</button>
+    <div class="name-row">
+      <input id="custom-name" type="text" placeholder="សរសេរឈ្មោះតួអង្គដែលបានជ្រើស..." />
+      <button id="apply-name">ដាក់ឈ្មោះ</button>
+    </div>
+
+    <textarea id="script">ពុកនិងកូន: ក្រោមម្លប់ដើមត្នោត និងវាលស្រែមាស ប្រាសាទអង្គរវត្តឈរយ៉ាងស្ងប់ស្ងាត់។
+តា: ចៅៗអើយ ចូរថែរក្សាកេរដំណែលដូនតាយើងឱ្យគង់វង្ស។
+ខ្មោច: ហ៊ឺ... អ្នកណាហ៊ានបំផ្លាញធម្មជាតិ និងវប្បធម៌ខ្មែរ?</textarea>
+
+    <div class="actions">
+      <button id="play" class="btn">▶ លេង + និយាយ</button>
+      <button id="record" class="btn">⏺ ថត & ទាញយក</button>
+      <button id="time" class="btn">🌅/🌙</button>
+      <button id="stop" class="btn">■ ឈប់</button>
     </div>
   </div>
 
   <script>
-    const IMAGES = {
-      boys: "images/IMG_2470.png",
-      nary: "images/IMG_2471.png",
-      tasok: "images/IMG_2472.png",
-      kid_boy: "images/IMG_2473.png",
-      ranger: "images/IMG_2474.png",
-      ghost: "images/IMG_2475.png",
-      grandma: "images/IMG_2476.png",
-      kid_girl: "images/IMG_2477.png",
-      dog_cat: "images/IMG_2478.png",
-      cow_rooster: "images/IMG_2479.png",
-      buffalo_duck: "images/IMG_2480.png"
-    };
+    const CHARACTERS = [
+      { key: "boys", file: "IMG_2470.png", name: "ពុកនិងកូន", x: 0.17, y: 0.84, scale: 0.44, color: "#6d4c41" },
+      { key: "nary", file: "IMG_2471.png", name: "ម្តាយ", x: 0.34, y: 0.84, scale: 0.40, color: "#f48fb1" },
+      { key: "tasok", file: "IMG_2472.png", name: "តា", x: 0.50, y: 0.84, scale: 0.41, color: "#d7ccc8" },
+      { key: "kid_boy", file: "IMG_2473.png", name: "ក្មេងប្រុស", x: 0.10, y: 0.88, scale: 0.28, color: "#42a5f5" },
+      { key: "ranger", file: "IMG_2474.png", name: "ឧទ្យានុរក្ស", x: 0.82, y: 0.84, scale: 0.43, color: "#558b2f" },
+      { key: "ghost", file: "IMG_2475.png", name: "ខ្មោច", x: 0.65, y: 0.60, scale: 0.40, color: "#b3e5fc", ghost: true },
+      { key: "grandma", file: "IMG_2476.png", name: "យាយ", x: 0.25, y: 0.84, scale: 0.40, color: "#bcaaa4" },
+      { key: "kid_girl", file: "IMG_2477.png", name: "ក្មេងស្រី", x: 0.91, y: 0.88, scale: 0.28, color: "#dce775" },
+      { key: "dog_cat", file: "IMG_2478.png", name: "ឆ្កែ ឆ្មា", x: 0.22, y: 0.91, scale: 0.20, color: "#ffb74d" },
+      { key: "cow_rooster", file: "IMG_2479.png", name: "គោ មាន់", x: 0.56, y: 0.91, scale: 0.22, color: "#a1887f" },
+      { key: "buffalo_duck", file: "IMG_2480.png", name: "ក្របី ទា", x: 0.74, y: 0.91, scale: 0.22, color: "#78909c" }
+    ];
 
-    const LABELS = {
-      boys: "ពុកនិងកូន",
-      nary: "ម្តាយ",
-      tasok: "តា",
-      kid_boy: "ក្មេងប្រុស",
-      ranger: "ឧទ្យានុរក្ស",
-      ghost: "ខ្មោច",
-      grandma: "យាយ",
-      kid_girl: "ក្មេងស្រី",
-      dog_cat: "ឆ្កែ ឆ្មា",
-      cow_rooster: "គោ មាន់",
-      buffalo_duck: "ក្របី ទា"
-    };
+    const canvas = document.getElementById("scene");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const rosterEl = document.getElementById("roster");
+    const customNameInput = document.getElementById("custom-name");
 
-    const stage = document.getElementById("stage");
-    const roster = document.getElementById("roster");
-    const subtitle = document.getElementById("subtitle");
-    const speakerEl = document.getElementById("speaker");
-    const lineEl = document.getElementById("line");
+    const loadedImgs = {};
+    const visibleSet = new Set(["boys", "tasok", "cow_rooster"]);
+    let selectedKey = "boys";
+    let activeSpeakerKey = "boys";
+    let currentLineText = "";
+    let isNight = false;
+    let playing = false;
+    let lineTimer = null;
 
-    const map = {};
-    Object.keys(LABELS).forEach((key) => {
-      const wrap = document.getElementById(`wrap-${key}`);
-      const img = wrap.querySelector("img");
-      img.src = IMAGES[key];
-      map[key] = wrap;
-
-      const chip = document.createElement("button");
-      chip.className = "chip";
-      chip.textContent = LABELS[key];
-      chip.addEventListener("click", () => {
-        const show = !wrap.classList.contains("visible");
-        wrap.classList.toggle("visible", show);
-        chip.classList.toggle("active", show);
-      });
-      roster.appendChild(chip);
+    // ព្យាយាមផ្ទុករូបពី images/ ជាមុន បើមិនមានសាក Root
+    CHARACTERS.forEach((c) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      let triedRoot = false;
+      img.onload = () => {
+        loadedImgs[c.key] = img;
+      };
+      img.onerror = () => {
+        if (!triedRoot) {
+          triedRoot = true;
+          img.src = c.file;
+        }
+      };
+      img.src = `images/${c.file}`;
     });
 
-    function setActorVisible(key, show) {
-      map[key].classList.toggle("visible", show);
-      const i = Object.keys(LABELS).indexOf(key);
-      if (roster.children[i]) roster.children[i].classList.toggle("active", show);
+    function renderRoster() {
+      rosterEl.innerHTML = "";
+      CHARACTERS.forEach((c) => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (visibleSet.has(c.key) ? " active" : "");
+        btn.textContent = (visibleSet.has(c.key) ? "✓ " : "") + c.name;
+        btn.addEventListener("click", () => {
+          selectedKey = c.key;
+          customNameInput.value = c.name;
+          if (visibleSet.has(c.key) && visibleSet.size > 1) {
+            visibleSet.delete(c.key);
+          } else {
+            visibleSet.add(c.key);
+          }
+          activeSpeakerKey = c.key;
+          renderRoster();
+        });
+        rosterEl.appendChild(btn);
+      });
+    }
+    renderRoster();
+    customNameInput.value = CHARACTERS[0].name;
+
+    document.getElementById("apply-name").addEventListener("click", () => {
+      const newName = customNameInput.value.trim();
+      if (!newName) return;
+      const charObj = CHARACTERS.find((c) => c.key === selectedKey);
+      if (charObj) {
+        charObj.name = newName;
+        activeSpeakerKey = charObj.key;
+        renderRoster();
+      }
+    });
+
+    function drawPalmTree(x, baseY, height, lean) {
+      ctx.save();
+      ctx.strokeStyle = "#3e2723";
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.quadraticCurveTo(x + lean * 0.5, baseY - height * 0.5, x + lean, baseY - height);
+      ctx.stroke();
+
+      const topX = x + lean;
+      const topY = baseY - height;
+      ctx.fillStyle = isNight ? "#1b5e20" : "#2e7d32";
+      for (let i = -3; i <= 3; i++) {
+        ctx.beginPath();
+        ctx.ellipse(topX + i * 16, topY + Math.abs(i) * 4, 24, 7, i * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawAngkorWat(centerX, baseY, night) {
+      ctx.save();
+      const stone = night ? "#2b2d42" : "#8d7b68";
+      const darkStone = night ? "#1d1f30" : "#6b5b4b";
+      ctx.fillStyle = stone;
+
+      // ជាន់ក្រោម
+      ctx.fillRect(centerX - 280, baseY - 42, 560, 42);
+
+      // ប្រាសាទកំពូល ៥
+      const towers = [
+        { dx: -170, h: 105, w: 46 },
+        { dx: -85, h: 145, w: 54 },
+        { dx: 0, h: 195, w: 66 },
+        { dx: 85, h: 145, w: 54 },
+        { dx: 170, h: 105, w: 46 }
+      ];
+      towers.forEach((t) => {
+        ctx.fillStyle = stone;
+        ctx.beginPath();
+        ctx.moveTo(centerX + t.dx - t.w / 2, baseY - 42);
+        ctx.lineTo(centerX + t.dx - t.w * 0.22, baseY - 42 - t.h);
+        ctx.lineTo(centerX + t.dx + t.w * 0.22, baseY - 42 - t.h);
+        ctx.lineTo(centerX + t.dx + t.w / 2, baseY - 42);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = darkStone;
+        ctx.fillRect(centerX + t.dx - t.w * 0.12, baseY - 42 - t.h + 18, t.w * 0.24, 24);
+      });
+      ctx.restore();
+    }
+
+    function drawBackground(t) {
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      if (isNight) {
+        grad.addColorStop(0, "#090d1e");
+        grad.addColorStop(0.55, "#1d2d50");
+        grad.addColorStop(1, "#102418");
+      } else {
+        grad.addColorStop(0, "#4fc3f7");
+        grad.addColorStop(0.55, "#ffe082");
+        grad.addColorStop(1, "#558b2f");
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // ព្រះអាទិត្យ ឬព្រះច័ន្ទ
+      ctx.fillStyle = isNight ? "#fff9c4" : "#ffca28";
+      ctx.beginPath();
+      ctx.arc(1040, 125, 48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // អង្គរវត្ត
+      drawAngkorWat(640, 415, isNight);
+
+      // វាលស្រែ
+      const fieldGrad = ctx.createLinearGradient(0, 405, 0, canvas.height);
+      fieldGrad.addColorStop(0, isNight ? "#1b4332" : "#7cb342");
+      fieldGrad.addColorStop(1, isNight ? "#0d2818" : "#33691e");
+      ctx.fillStyle = fieldGrad;
+      ctx.fillRect(0, 405, canvas.width, canvas.height - 405);
+
+      // ដើមត្នោត
+      drawPalmTree(115, 455, 195, 18 + Math.sin(t * 1.1) * 4);
+      drawPalmTree(225, 445, 160, -12 + Math.cos(t * 0.9) * 3);
+      drawPalmTree(1065, 450, 185, -20 + Math.sin(t * 1.0) * 4);
+      drawPalmTree(1175, 465, 150, 14 + Math.cos(t * 1.2) * 3);
+    }
+
+    function drawCharacter(c, t) {
+      const isTalking = playing && c.key === activeSpeakerKey;
+      const bounce = isTalking ? Math.abs(Math.sin(t * 10)) * 16 : Math.sin(t * 1.6 + c.x * 10) * 3;
+      const floatY = c.ghost ? Math.sin(t * 2.4) * 26 - 40 : 0;
+      const px = c.x * canvas.width;
+      const py = c.y * canvas.height - bounce + floatY;
+
+      // ស្រមោលដី
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(c.x * canvas.width, c.y * canvas.height + 10, 68 * c.scale * 2.2, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      const img = loadedImgs[c.key];
+      const targetH = canvas.height * c.scale;
+
+      ctx.save();
+      if (c.ghost) ctx.globalAlpha = 0.88;
+      if (isTalking) {
+        ctx.shadowColor = "#ffd54f";
+        ctx.shadowBlur = 22;
+      }
+
+      if (img) {
+        const ratio = img.width / img.height || 0.75;
+        const targetW = targetH * ratio;
+        ctx.drawImage(img, px - targetW / 2, py - targetH, targetW, targetH);
+      } else {
+        // Fallback ប្រសិនបើរូបមិនទាន់មានក្នុង images/
+        ctx.fillStyle = c.color;
+        ctx.beginPath();
+        ctx.roundRect(px - 36, py - targetH + 40, 72, targetH - 40, 20);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px, py - targetH + 26, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // ផ្លាកឈ្មោះតួអង្គលើឆាក
+      ctx.save();
+      ctx.font = "bold 20px system-ui, sans-serif";
+      const labelW = ctx.measureText(c.name).width + 24;
+      ctx.fillStyle = isTalking ? "rgba(230, 81, 0, 0.92)" : "rgba(0, 0, 0, 0.68)";
+      ctx.beginPath();
+      ctx.roundRect(px - labelW / 2, c.y * canvas.height + 20, labelW, 30, 10);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(c.name, px, c.y * canvas.height + 35);
+      ctx.restore();
+    }
+
+    function drawSubtitle() {
+      if (!playing || !currentLineText) return;
+      const speakerObj = CHARACTERS.find((c) => c.key === activeSpeakerKey);
+      const speakerName = speakerObj ? speakerObj.name : "អ្នកនិទាន";
+
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.78)";
+      ctx.beginPath();
+      ctx.roundRect(120, 588, 1040, 104, 16);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffb74d";
+      ctx.font = "bold 22px system-ui, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(speakerName, 148, 624);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "27px system-ui, sans-serif";
+      ctx.fillText(currentLineText.slice(0, 68), 148, 666);
+      ctx.restore();
+    }
+
+    function speakAncientKhmer(text, speakerKey) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "km-KH";
+      u.rate = 0.82; // យឺតបន្តិចបែបបុរាណ
+      u.pitch = speakerKey === "ghost" ? 0.65 : speakerKey === "tasok" ? 0.75 : 0.9;
+      window.speechSynthesis.speak(u);
     }
 
     function detectSpeaker(name) {
@@ -271,46 +419,22 @@
       return "boys";
     }
 
-    function applyEntities(text) {
-      const checks = [
-        ["boys", ["ពុក", "សុខា", "ប្រុស"]],
-        ["nary", ["ម្តាយ", "នារី"]],
-        ["tasok", ["តា"]],
-        ["grandma", ["យាយ"]],
-        ["ranger", ["ឧទ្យានុរក្ស"]],
-        ["kid_boy", ["ក្មេងប្រុស"]],
-        ["kid_girl", ["ក្មេងស្រី"]],
-        ["ghost", ["ខ្មោច"]],
-        ["dog_cat", ["ឆ្កែ", "ឆ្មា"]],
-        ["cow_rooster", ["គោ", "មាន់"]],
-        ["buffalo_duck", ["ក្របី", "ទា"]]
-      ];
-      checks.forEach(([key, keys]) => {
-        if (keys.some((k) => text.includes(k))) setActorVisible(key, true);
-      });
-      if (text.includes("យប់") || text.includes("ខ្មោច")) stage.classList.add("night");
-    }
+    let lines = [], idx = 0;
 
-    function speakLine(text) {
-      if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "km-KH";
-      window.speechSynthesis.speak(u);
-    }
-
-    let timer = null, playing = false, idx = 0, lines = [];
-
-    function stopStory() {
+    function stopAll() {
       playing = false;
-      clearTimeout(timer);
+      clearTimeout(lineTimer);
+      currentLineText = "";
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      subtitle.style.display = "none";
-      Object.values(map).forEach((el) => el.classList.remove("speaking"));
+      statusEl.textContent = "បានបញ្ឈប់";
     }
 
     function nextLine() {
-      if (!playing || idx >= lines.length) return stopStory();
+      if (!playing || idx >= lines.length) {
+        stopAll();
+        if (recorder && recorder.state === "recording") recorder.stop();
+        return;
+      }
       const raw = lines[idx++].trim();
       if (!raw) return nextLine();
 
@@ -322,36 +446,90 @@
       }
 
       const key = detectSpeaker(speaker);
-      setActorVisible(key, true);
-      Object.values(map).forEach((el) => el.classList.remove("speaking"));
-      map[key].classList.add("speaking");
+      const charObj = CHARACTERS.find((c) => c.key === key);
+      if (charObj && speaker) charObj.name = speaker;
+      activeSpeakerKey = key;
+      visibleSet.add(key);
+      renderRoster();
 
-      if (text.includes("យប់") || key === "ghost") stage.classList.add("night");
+      currentLineText = text;
+      statusEl.textContent = `កំពុងនិយាយ៖ ${speaker}`;
+      speakAncientKhmer(text, key);
 
-      speakerEl.textContent = speaker;
-      lineEl.textContent = text;
-      subtitle.style.display = "block";
-      speakLine(text);
-
-      timer = setTimeout(nextLine, Math.max(2500, text.length * 105));
+      lineTimer = setTimeout(nextLine, Math.max(3000, text.length * 125));
     }
 
     document.getElementById("play").addEventListener("click", () => {
-      stopStory();
-      const rawText = document.getElementById("script").value;
-      applyEntities(rawText);
-      lines = rawText.split("\n").filter((l) => l.trim());
+      stopAll();
+      lines = document.getElementById("script").value.split("\n").filter((l) => l.trim());
       if (!lines.length) return;
       playing = true;
       idx = 0;
       nextLine();
     });
 
-    document.getElementById("toggle-night").addEventListener("click", () => {
-      stage.classList.toggle("night");
+    document.getElementById("time").addEventListener("click", () => {
+      isNight = !isNight;
     });
 
-    document.getElementById("stop").addEventListener("click", stopStory);
+    document.getElementById("stop").addEventListener("click", () => {
+      stopAll();
+      if (recorder && recorder.state === "recording") recorder.stop();
+    });
+
+    // ថត និងទាញយកវីដេអូ
+    let recorder = null, chunks = [];
+    const recBtn = document.getElementById("record");
+    recBtn.addEventListener("click", () => {
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
+        return;
+      }
+      const stream = canvas.captureStream(30);
+      chunks = [];
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp9" });
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) chunks.push(e.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "khmer_story_3d.webm";
+        a.click();
+        recBtn.textContent = "⏺ ថត & ទាញយក";
+        recBtn.classList.remove("recording");
+        statusEl.textContent = "បានទាញយកវីដេអូរួចរាល់";
+      };
+      recorder.start();
+      recBtn.textContent = "⏹ បញ្ចប់ & Save";
+      recBtn.classList.add("recording");
+      statusEl.textContent = "កំពុងថតវីដេអូ...";
+
+      if (!playing) {
+        lines = document.getElementById("script").value.split("\n").filter((l) => l.trim());
+        playing = true;
+        idx = 0;
+        nextLine();
+      }
+    });
+
+    const startTime = performance.now();
+    function loop(now) {
+      const t = (now - startTime) / 1000;
+      drawBackground(t);
+      CHARACTERS.forEach((c) => {
+        if (visibleSet.has(c.key)) drawCharacter(c, t);
+      });
+      drawSubtitle();
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>

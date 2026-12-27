@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>រឿងតុក្កតាខ្មែរ - IMG_2470 ដល់ IMG_2480</title>
+  <title>រឿងតុក្កតាខ្មែរ - 3D Shadow & Motion</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -22,41 +22,71 @@
       background-size: cover;
       background-position: center bottom;
       background-image: url("images/house_day.jpg");
-      transition: background-image 0.5s ease, filter 0.4s ease;
+      transition: background-image 0.6s ease, filter 0.5s ease;
+      animation: bgZoom 18s ease-in-out infinite alternate;
     }
     #stage.night {
       background-image: url("images/house_night.jpg");
+      filter: brightness(0.88) contrast(1.06);
     }
-    .actor {
+    @keyframes bgZoom {
+      0% { transform: scale(1) translateY(0px); }
+      100% { transform: scale(1.04) translateY(-6px); }
+    }
+    .actor-wrap {
       position: absolute;
       bottom: 5%;
-      max-height: 62%;
-      width: auto;
+      display: none;
+      flex-direction: column;
+      align-items: center;
       transform-origin: bottom center;
       transition: transform 0.35s ease, opacity 0.35s ease;
-      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
-      display: none;
       user-select: none;
     }
-    .actor.visible { display: block; }
-    .actor.speaking {
+    .actor-wrap.visible { display: flex; }
+    .actor {
+      max-height: 60vh;
+      width: auto;
+      transform-origin: bottom center;
+      filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
+    }
+    .actor-wrap.pet .actor {
+      max-height: 25vh;
+    }
+    .shadow {
+      width: 72%;
+      height: 18px;
+      margin-top: -10px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 72%);
+      transform: scaleX(1);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+    .actor-wrap.ghost .shadow {
+      opacity: 0.28;
+      width: 50%;
+    }
+    .actor-wrap.speaking .actor {
       animation: talkBounce 0.45s ease-in-out infinite;
       filter: drop-shadow(0 0 14px rgba(255, 193, 7, 0.8));
     }
-    .actor.ghost.visible {
+    .actor-wrap.speaking .shadow {
+      animation: shadowPulse 0.45s ease-in-out infinite;
+    }
+    .actor-wrap.ghost.visible .actor {
       animation: ghostFloat 2.6s ease-in-out infinite;
-      opacity: 0.88;
+      opacity: 0.9;
     }
-    .actor.ghost.speaking {
+    .actor-wrap.ghost.speaking .actor {
       animation: ghostFloat 2.6s ease-in-out infinite, talkBounce 0.45s ease-in-out infinite;
-    }
-    .actor.pet {
-      bottom: 2%;
-      max-height: 26%;
     }
     @keyframes talkBounce {
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-10px) scale(1.03); }
+    }
+    @keyframes shadowPulse {
+      0%, 100% { transform: scale(1); opacity: 0.62; }
+      50% { transform: scale(0.84); opacity: 0.38; }
     }
     @keyframes ghostFloat {
       0%, 100% { transform: translateY(0px); }
@@ -69,7 +99,7 @@
       transform: translateX(-50%);
       width: 92%;
       max-width: 580px;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(0, 0, 0, 0.82);
       border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 12px;
       padding: 10px 14px;
@@ -139,17 +169,17 @@
 </head>
 <body>
   <div id="stage">
-    <img id="actor-boys" class="actor" style="left: 4%;" alt="ពុកនិងកូន" />
-    <img id="actor-nary" class="actor" style="left: 33%;" alt="ម្តាយ" />
-    <img id="actor-tasok" class="actor" style="left: 58%;" alt="តា" />
-    <img id="actor-grandma" class="actor" style="left: 18%;" alt="យាយ" />
-    <img id="actor-ranger" class="actor" style="left: 74%;" alt="ឧទ្យានុរក្ស" />
-    <img id="actor-kid_boy" class="actor pet" style="left: 3%; max-height: 36%;" alt="ក្មេងប្រុស" />
-    <img id="actor-kid_girl" class="actor pet" style="left: 80%; max-height: 36%;" alt="ក្មេងស្រី" />
-    <img id="actor-ghost" class="actor ghost" style="left: 42%; bottom: 20%;" alt="ខ្មោច" />
-    <img id="actor-dog_cat" class="actor pet" style="left: 10%;" alt="ឆ្កែ ឆ្មា" />
-    <img id="actor-cow_rooster" class="actor pet" style="left: 42%;" alt="គោ មាន់" />
-    <img id="actor-buffalo_duck" class="actor pet" style="left: 69%;" alt="ក្របី ទា" />
+    <div id="wrap-boys" class="actor-wrap" style="left: 4%;"><img class="actor" alt="ពុកនិងកូន" /><div class="shadow"></div></div>
+    <div id="wrap-nary" class="actor-wrap" style="left: 33%;"><img class="actor" alt="ម្តាយ" /><div class="shadow"></div></div>
+    <div id="wrap-tasok" class="actor-wrap" style="left: 58%;"><img class="actor" alt="តា" /><div class="shadow"></div></div>
+    <div id="wrap-grandma" class="actor-wrap" style="left: 18%;"><img class="actor" alt="យាយ" /><div class="shadow"></div></div>
+    <div id="wrap-ranger" class="actor-wrap" style="left: 74%;"><img class="actor" alt="ឧទ្យានុរក្ស" /><div class="shadow"></div></div>
+    <div id="wrap-kid_boy" class="actor-wrap pet" style="left: 3%;"><img class="actor" alt="ក្មេងប្រុស" /><div class="shadow"></div></div>
+    <div id="wrap-kid_girl" class="actor-wrap pet" style="left: 80%;"><img class="actor" alt="ក្មេងស្រី" /><div class="shadow"></div></div>
+    <div id="wrap-ghost" class="actor-wrap ghost" style="left: 42%; bottom: 20%;"><img class="actor" alt="ខ្មោច" /><div class="shadow"></div></div>
+    <div id="wrap-dog_cat" class="actor-wrap pet" style="left: 10%;"><img class="actor" alt="ឆ្កែ ឆ្មា" /><div class="shadow"></div></div>
+    <div id="wrap-cow_rooster" class="actor-wrap pet" style="left: 42%;"><img class="actor" alt="គោ មាន់" /><div class="shadow"></div></div>
+    <div id="wrap-buffalo_duck" class="actor-wrap pet" style="left: 69%;"><img class="actor" alt="ក្របី ទា" /><div class="shadow"></div></div>
 
     <div id="subtitle">
       <div id="speaker"></div>
@@ -173,19 +203,17 @@
 
   <script>
     const IMAGES = {
-      boys: "images/IMG_2470.png",          // ពុកនិងកូន
-      nary: "images/IMG_2471.png",          // ម្តាយ
-      tasok: "images/IMG_2472.png",         // តា
-      kid_boy: "images/IMG_2473.png",       // ក្មេងប្រុស
-      ranger: "images/IMG_2474.png",        // ឧទ្យានុរក្ស
-      ghost: "images/IMG_2475.png",         // ខ្មោច
-      grandma: "images/IMG_2476.png",       // យាយ
-      kid_girl: "images/IMG_2477.png",      // ក្មេងស្រី
-      dog_cat: "images/IMG_2478.png",       // ឆ្កែ ឆ្មា
-      cow_rooster: "images/IMG_2479.png",   // គោ មាន់
-      buffalo_duck: "images/IMG_2480.png",  // ក្របី ទា
-      house_day: "images/house_day.jpg",
-      house_night: "images/house_night.jpg"
+      boys: "images/IMG_2470.png",
+      nary: "images/IMG_2471.png",
+      tasok: "images/IMG_2472.png",
+      kid_boy: "images/IMG_2473.png",
+      ranger: "images/IMG_2474.png",
+      ghost: "images/IMG_2475.png",
+      grandma: "images/IMG_2476.png",
+      kid_girl: "images/IMG_2477.png",
+      dog_cat: "images/IMG_2478.png",
+      cow_rooster: "images/IMG_2479.png",
+      buffalo_duck: "images/IMG_2480.png"
     };
 
     const LABELS = {
@@ -210,16 +238,17 @@
 
     const map = {};
     Object.keys(LABELS).forEach((key) => {
-      const el = document.getElementById(`actor-${key}`);
-      el.src = IMAGES[key];
-      map[key] = el;
+      const wrap = document.getElementById(`wrap-${key}`);
+      const img = wrap.querySelector("img");
+      img.src = IMAGES[key];
+      map[key] = wrap;
 
       const chip = document.createElement("button");
       chip.className = "chip";
       chip.textContent = LABELS[key];
       chip.addEventListener("click", () => {
-        const show = !el.classList.contains("visible");
-        el.classList.toggle("visible", show);
+        const show = !wrap.classList.contains("visible");
+        wrap.classList.toggle("visible", show);
         chip.classList.toggle("active", show);
       });
       roster.appendChild(chip);
@@ -227,8 +256,8 @@
 
     function setActorVisible(key, show) {
       map[key].classList.toggle("visible", show);
-      const idx = Object.keys(LABELS).indexOf(key);
-      if (roster.children[idx]) roster.children[idx].classList.toggle("active", show);
+      const i = Object.keys(LABELS).indexOf(key);
+      if (roster.children[i]) roster.children[i].classList.toggle("active", show);
     }
 
     function detectSpeaker(name) {

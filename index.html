@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>រឿងតុក្កតា 3D ខ្មែរ (Three.js)</title>
+  <title>រឿងតុក្កតាខ្មែរ - IMG_2470 ដល់ IMG_2480</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -15,24 +15,93 @@
       flex-direction: column;
       overflow: hidden;
     }
-    #canvas-wrap { position: relative; flex: 1; }
+    #stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background-size: cover;
+      background-position: center bottom;
+      background-image: url("images/house_day.jpg");
+      transition: background-image 0.5s ease, filter 0.4s ease;
+    }
+    #stage.night {
+      background-image: url("images/house_night.jpg");
+    }
+    .actor {
+      position: absolute;
+      bottom: 5%;
+      max-height: 62%;
+      width: auto;
+      transform-origin: bottom center;
+      transition: transform 0.35s ease, opacity 0.35s ease;
+      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+      display: none;
+      user-select: none;
+    }
+    .actor.visible { display: block; }
+    .actor.speaking {
+      animation: talkBounce 0.45s ease-in-out infinite;
+      filter: drop-shadow(0 0 14px rgba(255, 193, 7, 0.8));
+    }
+    .actor.ghost.visible {
+      animation: ghostFloat 2.6s ease-in-out infinite;
+      opacity: 0.88;
+    }
+    .actor.ghost.speaking {
+      animation: ghostFloat 2.6s ease-in-out infinite, talkBounce 0.45s ease-in-out infinite;
+    }
+    .actor.pet {
+      bottom: 2%;
+      max-height: 26%;
+    }
+    @keyframes talkBounce {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-10px) scale(1.03); }
+    }
+    @keyframes ghostFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-22px); }
+    }
     #subtitle {
       position: absolute;
       left: 50%;
       bottom: 12px;
       transform: translateX(-50%);
       width: 92%;
-      max-width: 560px;
-      background: rgba(0, 0, 0, 0.78);
-      border: 1px solid rgba(255,255,255,0.2);
+      max-width: 580px;
+      background: rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.22);
       border-radius: 12px;
       padding: 10px 14px;
       text-align: center;
       display: none;
-      pointer-events: none;
+      z-index: 20;
     }
-    #speaker { color: #ffb74d; font-weight: bold; font-size: 13px; }
+    #speaker { color: #ffb74d; font-weight: bold; font-size: 13px; margin-bottom: 3px; }
     #line { font-size: 15px; line-height: 1.5; }
+    #roster {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 10px;
+      background: #191512;
+      border-top: 1px solid #322a24;
+    }
+    .chip {
+      border: 1px solid #5a4c42;
+      background: #28211c;
+      color: #eee;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: #e65100;
+      border-color: #ff9800;
+      color: #fff;
+    }
     #controls {
       background: #1f1a17;
       padding: 10px;
@@ -43,7 +112,7 @@
     }
     textarea {
       width: 100%;
-      height: 76px;
+      height: 82px;
       border-radius: 8px;
       border: 1px solid #5a4c42;
       background: #120f0d;
@@ -54,7 +123,7 @@
       font-family: inherit;
     }
     .row { display: flex; gap: 8px; }
-    button {
+    button.main {
       flex: 1;
       padding: 10px;
       border: none;
@@ -64,168 +133,134 @@
       cursor: pointer;
     }
     #play { background: #e65100; color: #fff; }
-    #mode { background: #283593; color: #fff; flex: 0.55; }
+    #toggle-night { background: #283593; color: #fff; flex: 0.55; }
     #stop { background: #4e342e; color: #fff; flex: 0.35; }
   </style>
 </head>
 <body>
-  <div id="canvas-wrap">
+  <div id="stage">
+    <img id="actor-boys" class="actor" style="left: 4%;" alt="ពុកនិងកូន" />
+    <img id="actor-nary" class="actor" style="left: 33%;" alt="ម្តាយ" />
+    <img id="actor-tasok" class="actor" style="left: 58%;" alt="តា" />
+    <img id="actor-grandma" class="actor" style="left: 18%;" alt="យាយ" />
+    <img id="actor-ranger" class="actor" style="left: 74%;" alt="ឧទ្យានុរក្ស" />
+    <img id="actor-kid_boy" class="actor pet" style="left: 3%; max-height: 36%;" alt="ក្មេងប្រុស" />
+    <img id="actor-kid_girl" class="actor pet" style="left: 80%; max-height: 36%;" alt="ក្មេងស្រី" />
+    <img id="actor-ghost" class="actor ghost" style="left: 42%; bottom: 20%;" alt="ខ្មោច" />
+    <img id="actor-dog_cat" class="actor pet" style="left: 10%;" alt="ឆ្កែ ឆ្មា" />
+    <img id="actor-cow_rooster" class="actor pet" style="left: 42%;" alt="គោ មាន់" />
+    <img id="actor-buffalo_duck" class="actor pet" style="left: 69%;" alt="ក្របី ទា" />
+
     <div id="subtitle">
       <div id="speaker"></div>
       <div id="line"></div>
     </div>
   </div>
 
+  <div id="roster"></div>
+
   <div id="controls">
-    <textarea id="script">សុខា: ថ្ងៃនេះផ្ទះបុរាណយើងស្ងប់ស្ងាត់ល្អណាស់។
-តាសុខ: យប់ជ្រៅហើយចៅៗ ដើរប្រយ័ត្នផង។
+    <textarea id="script">ពុកនិងកូន: ថ្ងៃនេះផ្ទះបុរាណយើងស្ងប់ស្ងាត់ល្អណាស់។
+ម្តាយ: មែនហើយ មានទាំងឆ្កែ ឆ្មា គោ មាន់ និងក្របីទៀត។
+តា: យប់ជ្រៅហើយចៅៗ ប្រយ័ត្នមានខ្មោចលង!
 ខ្មោច: ហ៊ឺ... អ្នកណាហ៊ានមករំខានជុំវិញផ្ទះនេះ?</textarea>
     <div class="row">
-      <button id="play">▶ លេង 3D</button>
-      <button id="mode">🌙 ថ្ងៃ/យប់</button>
-      <button id="stop">■ ឈប់</button>
+      <button id="play" class="main">▶ លេងសាច់រឿង</button>
+      <button id="toggle-night" class="main">🌙 ថ្ងៃ/យប់</button>
+      <button id="stop" class="main">■ ឈប់</button>
     </div>
   </div>
 
-  <script type="module">
-    import * as THREE from "https://unpkg.com/three@0.160.0/build/three.module.js";
-
-    const wrap = document.getElementById("canvas-wrap");
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.FogExp2(0x87ceeb, 0.025);
-
-    const camera = new THREE.PerspectiveCamera(50, wrap.clientWidth / wrap.clientHeight, 0.1, 120);
-    camera.position.set(0, 4.2, 12);
-    camera.lookAt(0, 1.8, 0);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    wrap.appendChild(renderer.domElement);
-
-    const hemi = new THREE.HemisphereLight(0xffffff, 0x444422, 1.1);
-    scene.add(hemi);
-    const dir = new THREE.DirectionalLight(0xfff3d6, 1.2);
-    dir.position.set(6, 12, 8);
-    scene.add(dir);
-
-    // ដី
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(60, 60),
-      new THREE.MeshStandardMaterial({ color: 0x3b6e35 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    scene.add(ground);
-
-    // ផ្ទះបុរាណខ្មែរ (3D)
-    const house = new THREE.Group();
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 4), new THREE.MeshStandardMaterial({ color: 0x6d4c41 }));
-    floor.position.y = 2;
-    house.add(floor);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.2, 3.6), new THREE.MeshStandardMaterial({ color: 0x5d4037 }));
-    body.position.y = 3.25;
-    house.add(body);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2.2, 4), new THREE.MeshStandardMaterial({ color: 0x8d4e32 }));
-    roof.position.y = 5.4;
-    roof.rotation.y = Math.PI / 4;
-    house.add(roof);
-    [[-2.2, -1.7], [2.2, -1.7], [-2.2, 1.7], [2.2, 1.7]].forEach(([x, z]) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 2.1, 8), new THREE.MeshStandardMaterial({ color: 0x4e342e }));
-      post.position.set(x, 1.05, z);
-      house.add(post);
-    });
-    house.position.set(0, 0, -4);
-    scene.add(house);
-
-    // ដើមឈើជុំវិញ
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x2e7d32 });
-    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4037 });
-    [[-7, -3], [7, -2], [-6, 3], [7.5, 2.5]].forEach(([x, z]) => {
-      const t = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 7), trunkMat);
-      trunk.position.y = 1.1;
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.2, 7), treeMat);
-      crown.position.y = 3.2;
-      t.add(trunk, crown);
-      t.position.set(x, 0, z);
-      scene.add(t);
-    });
-
-    function makeCharacter(shirtColor, pantsColor, isGhost = false) {
-      const g = new THREE.Group();
-      const matShirt = new THREE.MeshStandardMaterial({
-        color: shirtColor,
-        transparent: isGhost,
-        opacity: isGhost ? 0.72 : 1
-      });
-      const matPants = new THREE.MeshStandardMaterial({
-        color: pantsColor,
-        transparent: isGhost,
-        opacity: isGhost ? 0.65 : 1
-      });
-      const matSkin = new THREE.MeshStandardMaterial({
-        color: isGhost ? 0xbde0fe : 0xd7a37e,
-        transparent: isGhost,
-        opacity: isGhost ? 0.8 : 1
-      });
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.42, 1.2, 10), matShirt);
-      torso.position.y = 1.4;
-      g.add(torso);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 14), matSkin);
-      head.position.y = 2.38;
-      g.add(head);
-
-      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.18), matShirt);
-      armL.position.set(-0.52, 1.45, 0);
-      const armR = armL.clone();
-      armR.position.x = 0.52;
-      g.add(armL, armR);
-
-      if (!isGhost) {
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), matPants);
-        legL.position.set(-0.18, 0.42, 0);
-        const legR = legL.clone();
-        legR.position.x = 0.18;
-        g.add(legL, legR);
-      }
-
-      g.userData = { armL, armR, isGhost, baseX: 0, baseZ: 0 };
-      return g;
-    }
-
-    const chars = {
-      sokha: makeCharacter(0x556b2f, 0x3e2723),
-      tasok: makeCharacter(0xf5f5dc, 0x4e342e),
-      nary: makeCharacter(0xf48fb1, 0x1a237e),
-      ghost: makeCharacter(0xe3f2fd, 0xbbdefb, true)
+  <script>
+    const IMAGES = {
+      boys: "images/IMG_2470.png",          // ពុកនិងកូន
+      nary: "images/IMG_2471.png",          // ម្តាយ
+      tasok: "images/IMG_2472.png",         // តា
+      kid_boy: "images/IMG_2473.png",       // ក្មេងប្រុស
+      ranger: "images/IMG_2474.png",        // ឧទ្យានុរក្ស
+      ghost: "images/IMG_2475.png",         // ខ្មោច
+      grandma: "images/IMG_2476.png",       // យាយ
+      kid_girl: "images/IMG_2477.png",      // ក្មេងស្រី
+      dog_cat: "images/IMG_2478.png",       // ឆ្កែ ឆ្មា
+      cow_rooster: "images/IMG_2479.png",   // គោ មាន់
+      buffalo_duck: "images/IMG_2480.png",  // ក្របី ទា
+      house_day: "images/house_day.jpg",
+      house_night: "images/house_night.jpg"
     };
-    chars.sokha.position.set(-2.4, 0, 2.2);
-    chars.tasok.position.set(2.4, 0, 2.2);
-    chars.nary.position.set(0.5, 0, 3.0);
-    chars.ghost.position.set(0, 1.4, -0.5);
-    Object.values(chars).forEach(c => {
-      c.userData.baseX = c.position.x;
-      c.userData.baseZ = c.position.z;
-      scene.add(c);
-    });
 
-    let isNight = false;
-    function setNight(night) {
-      isNight = night;
-      const color = night ? 0x0b132b : 0x87ceeb;
-      scene.background = new THREE.Color(color);
-      scene.fog.color.set(color);
-      hemi.intensity = night ? 0.35 : 1.1;
-      dir.intensity = night ? 0.45 : 1.2;
-    }
+    const LABELS = {
+      boys: "ពុកនិងកូន",
+      nary: "ម្តាយ",
+      tasok: "តា",
+      kid_boy: "ក្មេងប្រុស",
+      ranger: "ឧទ្យានុរក្ស",
+      ghost: "ខ្មោច",
+      grandma: "យាយ",
+      kid_girl: "ក្មេងស្រី",
+      dog_cat: "ឆ្កែ ឆ្មា",
+      cow_rooster: "គោ មាន់",
+      buffalo_duck: "ក្របី ទា"
+    };
 
-    let activeSpeaker = "sokha", playing = false, timer = null, idx = 0, lines = [];
+    const stage = document.getElementById("stage");
+    const roster = document.getElementById("roster");
     const subtitle = document.getElementById("subtitle");
     const speakerEl = document.getElementById("speaker");
     const lineEl = document.getElementById("line");
+
+    const map = {};
+    Object.keys(LABELS).forEach((key) => {
+      const el = document.getElementById(`actor-${key}`);
+      el.src = IMAGES[key];
+      map[key] = el;
+
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.textContent = LABELS[key];
+      chip.addEventListener("click", () => {
+        const show = !el.classList.contains("visible");
+        el.classList.toggle("visible", show);
+        chip.classList.toggle("active", show);
+      });
+      roster.appendChild(chip);
+    });
+
+    function setActorVisible(key, show) {
+      map[key].classList.toggle("visible", show);
+      const idx = Object.keys(LABELS).indexOf(key);
+      if (roster.children[idx]) roster.children[idx].classList.toggle("active", show);
+    }
+
+    function detectSpeaker(name) {
+      if (name.includes("ខ្មោច")) return "ghost";
+      if (name.includes("ម្តាយ") || name.includes("នារី")) return "nary";
+      if (name.includes("តា")) return "tasok";
+      if (name.includes("យាយ")) return "grandma";
+      if (name.includes("ឧទ្យានុរក្ស")) return "ranger";
+      if (name.includes("ក្មេងស្រី")) return "kid_girl";
+      if (name.includes("ក្មេងប្រុស")) return "kid_boy";
+      return "boys";
+    }
+
+    function applyEntities(text) {
+      const checks = [
+        ["boys", ["ពុក", "សុខា", "ប្រុស"]],
+        ["nary", ["ម្តាយ", "នារី"]],
+        ["tasok", ["តា"]],
+        ["grandma", ["យាយ"]],
+        ["ranger", ["ឧទ្យានុរក្ស"]],
+        ["kid_boy", ["ក្មេងប្រុស"]],
+        ["kid_girl", ["ក្មេងស្រី"]],
+        ["ghost", ["ខ្មោច"]],
+        ["dog_cat", ["ឆ្កែ", "ឆ្មា"]],
+        ["cow_rooster", ["គោ", "មាន់"]],
+        ["buffalo_duck", ["ក្របី", "ទា"]]
+      ];
+      checks.forEach(([key, keys]) => {
+        if (keys.some((k) => text.includes(k))) setActorVisible(key, true);
+      });
+      if (text.includes("យប់") || text.includes("ខ្មោច")) stage.classList.add("night");
+    }
 
     function speakLine(text) {
       if (!("speechSynthesis" in window)) return;
@@ -235,78 +270,59 @@
       window.speechSynthesis.speak(u);
     }
 
+    let timer = null, playing = false, idx = 0, lines = [];
+
     function stopStory() {
       playing = false;
       clearTimeout(timer);
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
       subtitle.style.display = "none";
+      Object.values(map).forEach((el) => el.classList.remove("speaking"));
     }
 
     function nextLine() {
       if (!playing || idx >= lines.length) return stopStory();
       const raw = lines[idx++].trim();
       if (!raw) return nextLine();
-      let speaker = "សុខា", text = raw;
-      if (raw.includes(":")) {
-        const p = raw.split(":");
-        speaker = p[0].trim();
-        text = p.slice(1).join(":").trim();
-      }
-      if (speaker.includes("ខ្មោច")) activeSpeaker = "ghost";
-      else if (speaker.includes("តា")) activeSpeaker = "tasok";
-      else if (speaker.includes("នារី")) activeSpeaker = "nary";
-      else activeSpeaker = "sokha";
 
-      if (text.includes("យប់") || activeSpeaker === "ghost") setNight(true);
+      let speaker = "ពុកនិងកូន", text = raw;
+      if (raw.includes(":")) {
+        const parts = raw.split(":");
+        speaker = parts[0].trim();
+        text = parts.slice(1).join(":").trim();
+      }
+
+      const key = detectSpeaker(speaker);
+      setActorVisible(key, true);
+      Object.values(map).forEach((el) => el.classList.remove("speaking"));
+      map[key].classList.add("speaking");
+
+      if (text.includes("យប់") || key === "ghost") stage.classList.add("night");
 
       speakerEl.textContent = speaker;
       lineEl.textContent = text;
       subtitle.style.display = "block";
       speakLine(text);
 
-      timer = setTimeout(nextLine, Math.max(2800, text.length * 110));
+      timer = setTimeout(nextLine, Math.max(2500, text.length * 105));
     }
 
     document.getElementById("play").addEventListener("click", () => {
       stopStory();
-      lines = document.getElementById("script").value.split("\n").filter(l => l.trim());
+      const rawText = document.getElementById("script").value;
+      applyEntities(rawText);
+      lines = rawText.split("\n").filter((l) => l.trim());
       if (!lines.length) return;
       playing = true;
       idx = 0;
       nextLine();
     });
-    document.getElementById("mode").addEventListener("click", () => setNight(!isNight));
-    document.getElementById("stop").addEventListener("click", stopStory);
 
-    window.addEventListener("resize", () => {
-      camera.aspect = wrap.clientWidth / wrap.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    document.getElementById("toggle-night").addEventListener("click", () => {
+      stage.classList.toggle("night");
     });
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-
-      Object.entries(chars).forEach(([key, c]) => {
-        const { armL, armR, isGhost, baseX, baseZ } = c.userData;
-        const talking = playing && key === activeSpeaker;
-        if (isGhost) {
-          c.position.y = 1.4 + Math.sin(t * 2.2) * 0.35;
-          c.position.x = baseX + Math.sin(t * 0.9) * 1.4;
-          c.rotation.y = Math.sin(t * 0.9) * 0.4;
-        } else {
-          c.position.y = talking ? Math.abs(Math.sin(t * 9)) * 0.14 : 0;
-          c.rotation.y = Math.sin(t * 0.7 + baseX) * 0.15;
-          armL.rotation.x = talking ? Math.sin(t * 10) * 0.6 : 0;
-          armR.rotation.x = talking ? -Math.sin(t * 10) * 0.6 : 0;
-        }
-      });
-
-      renderer.render(scene, camera);
-    }
-    animate();
+    document.getElementById("stop").addEventListener("click", stopStory);
   </script>
 </body>
 </html>

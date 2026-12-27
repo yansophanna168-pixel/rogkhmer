@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>characters.html - បង្កើតតួអង្គ 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Kantumruy Pro", "Khmer OS Battambang", sans-serif;
+      background: #1e1612;
+      color: #fff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #viewer {
+      flex: 1;
+      position: relative;
+      width: 100%;
+    }
+    #char-label {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.65);
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #ffb74d;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #back-link {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(0,0,0,0.6);
+      color: #fff;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    #panel {
+      background: #2b1d14;
+      border-top: 2px solid #5d4037;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 48vh;
+      overflow-y: auto;
+    }
+    .presets {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .presets button {
+      flex: 0 0 auto;
+      min-width: 72px;
+      padding: 7px 10px;
+      border: 1px solid #8d6e63;
+      border-radius: 10px;
+      background: #3e2723;
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .presets button.active {
+      background: #e65100;
+      border-color: #ff9800;
+      font-weight: bold;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    label {
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      color: #d7ccc8;
+      gap: 4px;
+    }
+    input[type="text"], input[type="color"], select {
+      width: 100%;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #6d4c41;
+      background: #1a120b;
+      color: #fff;
+      padding: 0 8px;
+      font-family: inherit;
+    }
+    .toggles {
+      display: flex;
+      gap: 12px;
+      font-size: 13px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .toggles label {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      color: #fff;
+    }
+    #copy-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #2e7d32;
+      color: #fff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #status {
+      text-align: center;
+      font-size: 12px;
+      color: #a5d6a7;
+      min-height: 16px;
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="viewer">
+    <a id="back-link" href="index.html">← ត្រឡប់</a>
+    <div id="char-label">សុខា (បុរសពាក់ក្រមា)</div>
+  </div>
+
+  <div id="panel">
+    <div class="presets">
+      <button class="active" data-preset="sokha">សុខា</button>
+      <button data-preset="vira">វីរៈ</button>
+      <button data-preset="nary">នារី</button>
+      <button data-preset="tasok">តាសុខ</button>
+      <button data-preset="ranger">ឧទ្យានុរក្ស</button>
+      <button data-preset="kid">ក្មេងប្រុស</button>
+    </div>
+
+    <div class="grid">
+      <label>ឈ្មោះតួអង្គ
+        <input type="text" id="nameInput" value="សុខា" />
+      </label>
+      <label>ម៉ូដសក់
+        <select id="hairStyle">
+          <option value="short">សក់ខ្លី (បុរស)</option>
+          <option value="long">សក់វែង (នារី)</option>
+          <option value="bun">សក់ចង (បួង)</option>
+          <option value="cap">មួក (Ranger/Cap)</option>
+        </select>
+      </label>
+      <label>ពណ៌អាវ
+        <input type="color" id="shirtColor" value="#b7a08a" />
+      </label>
+      <label>ពណ៌ស្បែក
+        <input type="color" id="skinColor" value="#b57b52" />
+      </label>
+      <label>ពណ៌សក់/មួក
+        <input type="color" id="hairColor" value="#1c1c1c" />
+      </label>
+      <label>ពណ៌ខោ/សំពត់
+        <input type="color" id="pantsColor" value="#3e2723" />
+      </label>
+    </div>
+
+    <div class="toggles">
+      <label><input type="checkbox" id="kramaCheck" checked /> ពាក់ក្រមា</label>
+      <label><input type="checkbox" id="mustacheCheck" /> ពុកមាត់</label>
+      <label><input type="checkbox" id="rotateCheck" checked /> បង្វិលមើល</label>
+    </div>
+
+    <button id="copy-btn">📋 ចម្លងកូដតួអង្គ (Copy JSON)</button>
+    <div id="status"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const presets = {
+      sokha:  { name: 'សុខា (បុរសពាក់ក្រមា)', hairStyle: 'short', shirtColor: '#b7a08a', skinColor: '#b57b52', hairColor: '#1c1c1c', pantsColor: '#3e2723', krama: true,  mustache: false, scale: 1.0 },
+      vira:   { name: 'វីរៈ (បុរសអាវលឿង)',    hairStyle: 'short', shirtColor: '#f4a236', skinColor: '#c98f66', hairColor: '#211d1a', pantsColor: '#263238', krama: false, mustache: false, scale: 1.0 },
+      nary:   { name: 'នារី (នារីអាវផ្កាឈូក)', hairStyle: 'long',  shirtColor: '#e91e63', skinColor: '#d9a27c', hairColor: '#1f1916', pantsColor: '#1a237e', krama: false, mustache: false, scale: 0.95 },
+      tasok:  { name: 'តាសុខ (លោកតា)',         hairStyle: 'short', shirtColor: '#eaeaea', skinColor: '#b07c59', hairColor: '#dcdcdc', pantsColor: '#212121', krama: true,  mustache: true,  scale: 0.98 },
+      ranger: { name: 'មន្ត្រីឧទ្យានុរក្ស',       hairStyle: 'cap',   shirtColor: '#2e5d3b', skinColor: '#b57b52', hairColor: '#1e4228', pantsColor: '#25442d', krama: false, mustache: false, scale: 1.02 },
+      kid:    { name: 'ក្មេងប្រុស',              hairStyle: 'short', shirtColor: '#2196f3', skinColor: '#c98f66', hairColor: '#1c1c1c', pantsColor: '#37474f', krama: false, mustache: false, scale: 0.72 }
+    };
+
+    let currentScale = 1.0;
+
+    const viewer = document.getElementById('viewer');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x3a2820);
+
+    const camera = new THREE.PerspectiveCamera(42, viewer.clientWidth / viewer.clientHeight, 0.1, 100);
+    camera.position.set(0, 1.35, 3.4);
+    camera.lookAt(0, 1.0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    viewer.appendChild(renderer.domElement);
+
+    // ពន្លឺ
+    scene.add(new THREE.AmbientLight(0xffe0b2, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.9);
+    keyLight.position.set(2, 4, 3);
+    scene.add(keyLight);
+
+    // វេទិកាឈរ
+    const floor = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 0.9, 0.08, 32),
+      new THREE.MeshStandardMaterial({ color: 0x5c3d2e, roughness: 0.8 })
+    );
+    floor.position.y = -0.04;
+    scene.add(floor);
+
+    // Texture ក្រមា
+    function createKramaTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff5f0';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#d32f2f';
+      for (let i = 0; i < 128; i += 32) {
+        ctx.fillRect(i, 0, 14, 128);
+        ctx.fillRect(0, i, 128, 14);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+
+    let charGroup = null;
+
+    function buildCharacter(cfg) {
+      if (charGroup) scene.remove(charGroup);
+      charGroup = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({ color: cfg.skinColor, roughness: 0.6 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: cfg.shirtColor, roughness: 0.7 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: cfg.hairColor, roughness: 0.8 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: cfg.pantsColor, roughness: 0.8 });
+
+      // ជើង និងខោ
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.72, 16), pantsMat);
+      legL.position.set(-0.14, 0.36, 0);
+      const legR = legL.clone();
+      legR.position.x = 0.14;
+      charGroup.add(legL, legR);
+
+      // ដងខ្លួន (អាវ)
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.72, 20), shirtMat);
+      body.position.y = 1.05;
+      charGroup.add(body);
+
+      // ដៃ
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.56, 12), skinMat);
+      armL.position.set(-0.32, 1.04, 0);
+      armL.rotation.z = 0.18;
+      const armR = armL.clone();
+      armR.position.x = 0.32;
+      armR.rotation.z = -0.18;
+      charGroup.add(armL, armR);
+
+      // ក្រមា
+      if (cfg.krama) {
+        const kramaMat = new THREE.MeshStandardMaterial({ map: createKramaTexture(), roughness: 0.85 });
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.065, 10, 24), kramaMat);
+        collar.position.set(0, 1.38, 0.02);
+        collar.rotation.x = Math.PI / 2.2;
+        charGroup.add(collar);
+        const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.42, 0.04), kramaMat);
+        tailL.position.set(-0.15, 1.18, 0.23);
+        const tailR = tailL.clone();
+        tailR.position.x = 0.15;
+        charGroup.add(tailL, tailR);
+      }
+
+      // ក្បាល
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 24), skinMat);
+      head.position.set(0, 1.62, 0);
+      head.scale.set(0.92, 1.05, 0.95);
+      charGroup.add(head);
+
+      // សក់ ឬ មួក
+      if (cfg.hairStyle === 'cap') {
+        const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.265, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+        capTop.position.set(0, 1.66, 0);
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.03, 20, 1, false, -Math.PI/2, Math.PI), hairMat);
+        brim.position.set(0, 1.67, 0.16);
+        charGroup.add(capTop, brim);
+      } else {
+        const hair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+        hair.position.set(0, 1.65, -0.02);
+        charGroup.add(hair);
+
+        if (cfg.hairStyle === 'long') {
+          const back = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.46, 16), hairMat);
+          back.position.set(0, 1.48, -0.09);
+          charGroup.add(back);
+        } else if (cfg.hairStyle === 'bun') {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), hairMat);
+          bun.position.set(0, 1.72, -0.22);
+          charGroup.add(bun);
+        }
+      }
+
+      // ភ្នែក & មាត់
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 12), eyeMat);
+      eyeL.position.set(-0.085, 1.64, 0.215);
+      const eyeR = eyeL.clone();
+      eyeR.position.x = 0.085;
+      charGroup.add(eyeL, eyeR);
+
+      if (cfg.mustache) {
+        const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.026, 0.03), hairMat);
+        mustache.position.set(0, 1.56, 0.225);
+        charGroup.add(mustache);
+      }
+
+      const mouth = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.022, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0x5d2e2e })
+      );
+      mouth.position.set(0, 1.52, 0.22);
+      charGroup.add(mouth);
+
+      charGroup.scale.set(currentScale, currentScale, currentScale);
+      scene.add(charGroup);
+      document.getElementById('char-label').textContent = cfg.name;
+    }
+
+    function getCurrentConfig() {
+      return {
+        name: document.getElementById('nameInput').value || 'តួអង្គ',
+        hairStyle: document.getElementById('hairStyle').value,
+        shirtColor: document.getElementById('shirtColor').value,
+        skinColor: document.getElementById('skinColor').value,
+        hairColor: document.getElementById('hairColor').value,
+        pantsColor: document.getElementById('pantsColor').value,
+        krama: document.getElementById('kramaCheck').checked,
+        mustache: document.getElementById('mustacheCheck').checked,
+        scale: currentScale
+      };
+    }
+
+    function applyPreset(key) {
+      const p = presets[key];
+      currentScale = p.scale || 1.0;
+      document.getElementById('nameInput').value = p.name;
+      document.getElementById('hairStyle').value = p.hairStyle;
+      document.getElementById('shirtColor').value = p.shirtColor;
+      document.getElementById('skinColor').value = p.skinColor;
+      document.getElementById('hairColor').value = p.hairColor;
+      document.getElementById('pantsColor').value = p.pantsColor;
+      document.getElementById('kramaCheck').checked = p.krama;
+      document.getElementById('mustacheCheck').checked = p.mustache;
+      buildCharacter(p);
+    }
+
+    document.querySelectorAll('.presets button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.presets button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        applyPreset(btn.dataset.preset);
+      });
+    });
+
+    ['nameInput','hairStyle','shirtColor','skinColor','hairColor','pantsColor','kramaCheck','mustacheCheck'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => buildCharacter(getCurrentConfig()));
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', async () => {
+      const json = JSON.stringify(getCurrentConfig(), null, 2);
+      try {
+        await navigator.clipboard.writeText(json);
+        document.getElementById('status').textContent = 'បានចម្លងកូដតួអង្គរួចរាល់!';
+      } catch {
+        document.getElementById('status').textContent = json;
+      }
+      setTimeout(() => document.getElementById('status').textContent = '', 2500);
+    });
+
+    applyPreset('sokha');
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (charGroup && document.getElementById('rotateCheck').checked) {
+        charGroup.rotation.y += 0.01;
+      }
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewer.clientWidth / viewer.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewer.clientWidth, viewer.clientHeight);
+    });
+  </script>
+</body>
+</html>

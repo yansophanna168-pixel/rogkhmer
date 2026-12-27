@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Khmer Cartoon Story - ព្រៃភ្នំ ផ្ទះបុរាណ ខ្មោច និងសត្វ</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Kantumruy Pro", "Khmer OS Battambang", sans-serif;
+      background: #0d1b12;
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    #canvas-container {
+      flex: 1;
+      position: relative;
+      width: 100%;
+    }
+    #top-bar {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 6px 10px;
+      border-radius: 20px;
+      z-index: 10;
+      font-size: 12px;
+      white-space: nowrap;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    #scene-badge { color: #a5d6a7; font-weight: bold; }
+    #subtitle-box {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 92%;
+      max-width: 540px;
+      background: rgba(0, 0, 0, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: center;
+      font-size: 15px;
+      line-height: 1.5;
+      pointer-events: none;
+      display: none;
+    }
+    #speaker-name {
+      font-weight: bold;
+      color: #ffb74d;
+      font-size: 13px;
+      margin-bottom: 3px;
+    }
+    #controls {
+      background: #1b281e;
+      border-top: 1px solid #334d39;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      height: 88px;
+      border-radius: 8px;
+      border: 1px solid #4c6b53;
+      background: #0f1911;
+      color: #fff;
+      padding: 8px;
+      font-size: 13.5px;
+      resize: none;
+      font-family: inherit;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #play-btn { background: #e65100; color: #fff; }
+    #night-btn { background: #283593; color: #fff; flex: 0.45; }
+    #stop-btn { background: #4e342e; color: #fff; flex: 0.35; }
+    .hint {
+      font-size: 11px;
+      color: #b0bec5;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container">
+    <div id="top-bar">
+      <span id="scene-badge">🌲 ព្រៃភ្នំ & ផ្ទះបុរាណខ្មែរ</span>
+      <span>|</span>
+      <span id="active-entities">តួអង្គស្វ័យប្រវត្តិ</span>
+    </div>
+
+    <div id="subtitle-box">
+      <div id="speaker-name"></div>
+      <div id="subtitle-text"></div>
+    </div>
+  </div>
+
+  <div id="controls">
+    <textarea id="story-input" placeholder="សរសេរសាច់រឿងទីនេះ...">សុខា: ផ្ទះបុរាណខ្មែរនៅជើងភ្នំនេះស្ងាត់ល្អណាស់!
+នារី: មែនហើយបង មានទាំងឆ្កែ ឆ្មា មាន់ និងគោរត់លេងជុំវិញផ្ទះទៀត។
+វីរៈ: មើលលើមេឃនោះ មានចាបហើរកាត់ព្រៃឈើ។
+តាសុខ: យប់ហើយចៅៗ ប្រយ័ត្នមានខ្មោចលងនៅក្បែរផ្ទះ!
+ខ្មោច: ហ៊ឺ... អ្នកណាហ៊ានមករំខាននៅជើងភ្នំនេះ?</textarea>
+    <div class="hint">ពាក្យគន្លឹះ៖ <b>សុខា, វីរៈ, នារី, តាសុខ, ឧទ្យានុរក្ស, ក្មេង, ខ្មោច, ឆ្កែ, ឆ្មា, មាន់, គោ, ចាប, យប់</b></div>
+    <div class="btn-row">
+      <button id="play-btn">▶ លេងសាច់រឿង</button>
+      <button id="night-btn">🌙 ថ្ងៃ/យប់</button>
+      <button id="stop-btn">■ ឈប់</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    // 1. Scene, Camera, Renderer
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.FogExp2(0x87ceeb, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.1, 150);
+    camera.position.set(0, 3.2, 11.5);
+    camera.lookAt(0, 1.8, -1);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    container.appendChild(renderer.domElement);
+
+    // 2. ពន្លឺ (Lighting - ថ្ងៃ / យប់)
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff3d1, 0.95);
+    sunLight.position.set(10, 16, 10);
+    scene.add(sunLight);
+
+    let isNight = false;
+    function setNightMode(night) {
+      isNight = night;
+      if (isNight) {
+        scene.background.set(0x0b132b);
+        scene.fog.color.set(0x0b132b);
+        ambientLight.intensity = 0.28;
+        ambientLight.color.set(0x8899cc);
+        sunLight.intensity = 0.35;
+        sunLight.color.set(0x99bbff);
+        windowGlowMat.emissiveIntensity = 1.4;
+      } else {
+        scene.background.set(0x87ceeb);
+        scene.fog.color.set(0x87ceeb);
+        ambientLight.intensity = 0.72;
+        ambientLight.color.set(0xffffff);
+        sunLight.intensity = 0.95;
+        sunLight.color.set(0xfff3d1);
+        windowGlowMat.emissiveIntensity = 0.15;
+      }
+    }
+    document.getElementById('night-btn').addEventListener('click', () => setNightMode(!isNight));
+
+    // 3. ដីស្មៅ និងភ្នំ (Ground & Mountains)
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(80, 80),
+      new THREE.MeshStandardMaterial({ color: 0x3b6e3c, roughness: 0.95 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    scene.add(ground);
+
+    function createMountain(x, z, radius, height, color) {
+      const m = new THREE.Mesh(
+        new THREE.ConeGeometry(radius, height, 7),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.95 })
+      );
+      m.position.set(x, height / 2 - 0.5, z);
+      scene.add(m);
+    }
+    createMountain(-14, -22, 12, 16, 0x2e5233);
+    createMountain(-2, -26, 15, 21, 0x26462b);
+    createMountain(13, -23, 13, 17, 0x325a37);
+    createMountain(24, -18, 10, 13, 0x2b4d30);
+
+    // 4. ដើមឈើព្រៃ (Forest Trees)
+    function createTree(x, z, scale = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18 * scale, 0.25 * scale, 1.8 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x5d4037 })
+      );
+      trunk.position.y = 0.9 * scale;
+      const leaves1 = new THREE.Mesh(
+        new THREE.ConeGeometry(1.1 * scale, 2.0 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x2e7d32 })
+      );
+      leaves1.position.y = 2.1 * scale;
+      const leaves2 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.8 * scale, 1.6 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x388e3c })
+      );
+      leaves2.position.y = 3.0 * scale;
+      g.add(trunk, leaves1, leaves2);
+      g.position.set(x, 0, z);
+      scene.add(g);
+    }
+    const treeCoords = [
+      [-9, -8, 1.2], [-7.5, -12, 1.5], [-6, -5, 0.9], [7, -6, 1.1],
+      [9.5, -10, 1.4], [11, -4, 1.0], [-12, -4, 1.3], [6, -13, 1.6],
+      [-3, -14, 1.3], [2, -15, 1.4], [-10, 2, 1.1], [10, 3, 1.0]
+    ];
+    treeCoords.forEach(([x, z, s]) => createTree(x, z, s));
+
+    // 5. ផ្ទះបុរាណខ្មែរ (Traditional Khmer Wooden Stilt House)
+    const windowGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xffd54f, emissive: 0xffa000, emissiveIntensity: 0.15
+    });
+
+    function createKhmerHouse() {
+      const h = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x6d4c41, roughness: 0.85 });
+      const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4e342e, roughness: 0.9 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x8d2b24, roughness: 0.8 });
+
+      // សសរផ្ទះ (Stilts)
+      const pillarPositions = [[-2.2, -1.5], [0, -1.5], [2.2, -1.5], [-2.2, 1.5], [0, 1.5], [2.2, 1.5]];
+      pillarPositions.forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.8, 10), darkWoodMat);
+        p.position.set(px, 0.9, pz);
+        h.add(p);
+      });
+
+      // កម្រាលឥដ្ឋ/រនាប (Floor Deck)
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.2, 3.8), darkWoodMat);
+      floor.position.set(0, 1.8, 0);
+      h.add(floor);
+
+      // ជញ្ជាំងផ្ទះឈើ (Main Walls)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.2, 3.0), woodMat);
+      body.position.set(0, 3.0, -0.1);
+      h.add(body);
+
+      // ដំបូលក្បឿងខ្មែរ (Gable Roof)
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.3, 4), roofMat);
+      roof.position.set(0, 5.1, -0.1);
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(1.15, 1, 0.85);
+      h.add(roof);
+
+      // ទ្វារ និងបង្អួច (Door & Windows)
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.45, 0.1), darkWoodMat);
+      door.position.set(0, 2.65, 1.41);
+      h.add(door);
+
+      const winL = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.1), windowGlowMat);
+      winL.position.set(-1.35, 3.0, 1.41);
+      const winR = winL.clone();
+      winR.position.x = 1.35;
+      h.add(winL, winR);
+
+      // ជណ្តើរឈើ (Stairs)
+      const stairs = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.12, 2.2), darkWoodMat);
+      stairs.position.set(0, 0.9, 2.35);
+      stairs.rotation.x = 0.68;
+      h.add(stairs);
+
+      h.position.set(0, 0, -4.5);
+      scene.add(h);
+    }
+    createKhmerHouse();
+
+    // 6. អនុគមន៍បង្កើតតួអង្គមនុស្ស & ខ្មោច
+    function createHuman({ x, z, shirt, skin, hair, isGhost = false, hasMustache = false, hasLongHair = false, scale = 1 }) {
+      const g = new THREE.Group();
+      const matOpt = isGhost ? { transparent: true, opacity: 0.72, emissive: 0x4fc3f7, emissiveIntensity: 0.45 } : {};
+      const skinMat = new THREE.MeshStandardMaterial({ color: isGhost ? 0xe1f5fe : skin, ...matOpt });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: isGhost ? 0xffffff : shirt, ...matOpt });
+      const hairMat = new THREE.MeshStandardMaterial({ color: isGhost ? 0x1a1a2e : hair });
+
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(isGhost ? 0.24 : 0.26, isGhost ? 0.42 : 0.3, isGhost ? 1.2 : 0.85, 16),
+        shirtMat
+      );
+      body.position.y = isGhost ? 0.85 : 0.95;
+      g.add(body);
+
+      if (!isGhost) {
+        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.6, 10), new THREE.MeshStandardMaterial({ color: 0x263238 }));
+        legL.position.set(-0.12, 0.3, 0);
+        const legR = legL.clone(); legR.position.x = 0.12;
+        g.add(legL, legR);
+      }
+
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, isGhost ? 1.65 : 1.56, 0);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), skinMat);
+      headGroup.add(head);
+
+      const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+      hairMesh.position.y = 0.03;
+      headGroup.add(hairMesh);
+
+      if (hasLongHair || isGhost) {
+        const back = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.28, 0.55, 12), hairMat);
+        back.position.set(0, -0.15, -0.06);
+        headGroup.add(back);
+      }
+
+      const eyeMat = new THREE.MeshStandardMaterial({ color: isGhost ? 0xd50000 : 0x111111 });
+      const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), eyeMat);
+      eyeL.position.set(-0.08, 0.02, 0.21);
+      const eyeR = eyeL.clone(); eyeR.position.x = 0.08;
+      headGroup.add(eyeL, eyeR);
+
+      if (hasMustache) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.025, 0.03), hairMat);
+        m.position.set(0, -0.06, 0.22);
+        headGroup.add(m);
+      }
+
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.02), new THREE.MeshStandardMaterial({ color: isGhost ? 0x000000 : 0x5d2e2e }));
+      mouth.position.set(0, -0.1, 0.22);
+      headGroup.add(mouth);
+
+      g.add(headGroup);
+      g.position.set(x, 0, z);
+      g.scale.set(scale, scale, scale);
+      g.visible = false;
+      scene.add(g);
+      return { group: g, headGroup, mouth, isGhost, baseY: 0 };
+    }
+
+    const actors = {
+      sokha:  createHuman({ x: -2.6, z: 1.5, shirt: 0xb7a08a, skin: 0xb57b52, hair: 0x1c1c1c }),
+      vira:   createHuman({ x: -1.3, z: 2.2, shirt: 0xf4a236, skin: 0xc98f66, hair: 0x211d1a }),
+      nary:   createHuman({ x: 1.3,  z: 2.2, shirt: 0xe91e63, skin: 0xd9a27c, hair: 0x1f1916, hasLongHair: true, scale: 0.94 }),
+      tasok:  createHuman({ x: 2.6,  z: 1.5, shirt: 0xeaeaea, skin: 0xb07c59, hair: 0xdcdcdc, hasMustache: true, scale: 0.97 }),
+      ranger: createHuman({ x: -3.8, z: 0.8, shirt: 0x2e5d3b, skin: 0xb57b52, hair: 0x1e4228 }),
+      kid:    createHuman({ x: 0,    z: 2.8, shirt: 0x2196f3, skin: 0xc98f66, hair: 0x1c1c1c, scale: 0.68 }),
+      ghost:  createHuman({ x: 0,    z: 0.2, shirt: 0xffffff, skin: 0xe1f5fe, hair: 0x111111, isGhost: true, scale: 1.1 })
+    };
+    actors.sokha.group.visible = true;
+    actors.nary.group.visible = true;
+
+    // 7. អនុគមន៍បង្កើតសត្វចិញ្ចឹម (Pets & Animals)
+    function createAnimal(type, x, z) {
+      const g = new THREE.Group();
+      if (type === 'dog') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.26, 0.72), new THREE.MeshStandardMaterial({ color: 0xa1622a }));
+        body.position.y = 0.35;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.3), new THREE.MeshStandardMaterial({ color: 0x8d5220 }));
+        head.position.set(0, 0.52, 0.38);
+        const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.3, 8), new THREE.MeshStandardMaterial({ color: 0x8d5220 }));
+        tail.position.set(0, 0.52, -0.38);
+        tail.rotation.x = -0.6;
+        g.add(body, head, tail);
+      } else if (type === 'cat') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.5), new THREE.MeshStandardMaterial({ color: 0xffb74d }));
+        body.position.y = 0.22;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffb74d }));
+        head.position.set(0, 0.38, 0.25);
+        g.add(body, head);
+      } else if (type === 'chicken') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        body.position.y = 0.24;
+        const comb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 0.12), new THREE.MeshStandardMaterial({ color: 0xd32f2f }));
+        comb.position.set(0, 0.44, 0.08);
+        g.add(body, comb);
+      } else if (type === 'cow') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.65, 1.4), new THREE.MeshStandardMaterial({ color: 0x795548 }));
+        body.position.y = 0.78;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.42, 0.5), new THREE.MeshStandardMaterial({ color: 0x5d4037 }));
+        head.position.set(0, 1.05, 0.8);
+        g.add(body, head);
+      } else if (type === 'bird') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshStandardMaterial({ color: 0x29b6f6 }));
+        const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.16), new THREE.MeshStandardMaterial({ color: 0x0288d1 }));
+        wingL.position.x = -0.22;
+        const wingR = wingL.clone(); wingR.position.x = 0.22;
+        g.add(body, wingL, wingR);
+      }
+      g.position.set(x, type === 'bird' ? 5.2 : 0, z);
+      g.visible = false;
+      scene.add(g);
+      return { group: g, type, baseX: x, baseZ: z };
+    }
+
+    const pets = {
+      dog:     createAnimal('dog', -1.8, 3.8),
+      cat:     createAnimal('cat', 1.8, 3.6),
+      chicken: createAnimal('chicken', 3.4, 2.8),
+      cow:     createAnimal('cow', -4.2, 2.4),
+      bird:    createAnimal('bird', 0, 0)
+    };
+
+    // 8. ចាប់យកតួអង្គ និងសត្វពីអត្ថបទសាច់រឿង
+    function parseEntitiesFromText(fullText) {
+      const checks = [
+        ['sokha', 'សុខា'], ['vira', 'វីរៈ'], ['nary', 'នារី'],
+        ['tasok', 'តាសុខ'], ['ranger', 'ឧទ្យានុរក្ស'],
+        ['kid', 'ក្មេង'], ['ghost', 'ខ្មោច']
+      ];
+      let shown = [];
+      checks.forEach(([key, kw]) => {
+        const found = fullText.includes(kw);
+        actors[key].group.visible = found;
+        if (found) shown.push(kw);
+      });
+
+      const petChecks = [
+        ['dog', 'ឆ្កែ'], ['cat', 'ឆ្មា'], ['chicken', 'មាន់'],
+        ['cow', 'គោ'], ['bird', 'ចាប'], ['bird', 'បក្សី']
+      ];
+      petChecks.forEach(([key, kw]) => {
+        if (kw === 'បក្សី' && pets.bird.group.visible) return;
+        const found = fullText.includes(kw) || (key === 'bird' && (fullText.includes('ចាប') || fullText.includes('បក្សី')));
+        pets[key].group.visible = found;
+        if (found && !shown.includes(kw)) shown.push(kw);
+      });
+
+      if (fullText.includes('យប់') || fullText.includes('ខ្មោច')) {
+        setNightMode(true);
+      } else {
+        setNightMode(false);
+      }
+
+      document.getElementById('active-entities').textContent = shown.length ? shown.join(', ') : 'តួអង្គលំនាំដើម';
+    }
+
+    // 9. ប្រព័ន្ធលេងសាច់រឿង
+    let isPlaying = false, activeSpeaker = null, lineTimer = null, lineIndex = 0, lines = [];
+    const subtitleBox = document.getElementById('subtitle-box');
+    const speakerNameEl = document.getElementById('speaker-name');
+    const subtitleTextEl = document.getElementById('subtitle-text');
+
+    function matchSpeaker(name) {
+      if (name.includes('ខ្មោច')) return 'ghost';
+      if (name.includes('វីរៈ')) return 'vira';
+      if (name.includes('នារី')) return 'nary';
+      if (name.includes('តា')) return 'tasok';
+      if (name.includes('ឧទ្យានុរក្ស')) return 'ranger';
+      if (name.includes('ក្មេង')) return 'kid';
+      return 'sokha';
+    }
+
+    function stopStory() {
+      isPlaying = false;
+      activeSpeaker = null;
+      clearTimeout(lineTimer);
+      subtitleBox.style.display = 'none';
+      Object.values(actors).forEach(a => a.mouth.scale.y = 1);
+    }
+
+    function playNextLine() {
+      if (!isPlaying || lineIndex >= lines.length) return stopStory();
+      const raw = lines[lineIndex++].trim();
+      if (!raw) return playNextLine();
+
+      let speaker = 'សុខា', text = raw;
+      if (raw.includes(':')) {
+        const parts = raw.split(':');
+        speaker = parts[0].trim();
+        text = parts.slice(1).join(':').trim();
+      }
+      activeSpeaker = matchSpeaker(speaker);
+      actors[activeSpeaker].group.visible = true;
+      speakerNameEl.textContent = speaker;
+      subtitleTextEl.textContent = text;
+      subtitleBox.style.display = 'block';
+
+      lineTimer = setTimeout(playNextLine, Math.max(2400, text.length * 105));
+    }
+
+    document.getElementById('play-btn').addEventListener('click', () => {
+      stopStory();
+      const input = document.getElementById('story-input').value;
+      parseEntitiesFromText(input);
+      lines = input.split('\n').filter(l => l.trim().length > 0);
+      if (!lines.length) return;
+      isPlaying = true;
+      lineIndex = 0;
+      playNextLine();
+    });
+
+    document.getElementById('stop-btn').addEventListener('click', stopStory);
+
+    // 10. Animation Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      Object.entries(actors).forEach(([key, a], i) => {
+        if (a.isGhost) {
+          a.group.position.y = 0.6 + Math.sin(t * 2.2) * 0.35;
+          a.group.position.x = Math.sin(t * 0.8) * 1.4;
+        }
+        if (activeSpeaker === key) {
+          a.mouth.scale.y = 1 + Math.abs(Math.sin(t * 14)) * 2.8;
+          a.headGroup.rotation.y = Math.sin(t * 4) * 0.12;
+        } else {
+          a.mouth.scale.y = 1;
+          a.headGroup.rotation.y = Math.sin(t * 1.1 + i) * 0.05;
+        }
+      });
+
+      // ចលនាសត្វ
+      if (pets.dog.group.visible) {
+        pets.dog.group.position.x = pets.dog.baseX + Math.sin(t * 1.2) * 0.8;
+        pets.dog.group.rotation.y = Math.cos(t * 1.2) > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      if (pets.cat.group.visible) {
+        pets.cat.group.rotation.y = Math.sin(t * 1.8) * 0.6;
+      }
+      if (pets.chicken.group.visible) {
+        pets.chicken.group.position.z = pets.chicken.baseZ + Math.sin(t * 2.4) * 0.4;
+      }
+      if (pets.bird.group.visible) {
+        pets.bird.group.position.x = Math.sin(t * 0.9) * 5.5;
+        pets.bird.group.position.y = 5.0 + Math.sin(t * 3.0) * 0.4;
+        pets.bird.group.rotation.y = Math.cos(t * 0.9) > 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+  </script>
+</body>
+</html>
